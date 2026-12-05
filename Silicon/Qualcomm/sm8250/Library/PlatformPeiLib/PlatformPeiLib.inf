@@ -36,8 +36,10 @@
   MemoryAllocationLib
   SerialPortLib
   MemoryMapHelperLib
+  PcdLib
 
 [FixedPcd]
+  gsm8250PkgTokenSpaceGuid.PcdEnableUfsIoc
   gArmTokenSpaceGuid.PcdFvSize
 
 [Pcd]

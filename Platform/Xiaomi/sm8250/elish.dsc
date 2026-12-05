@@ -17,6 +17,8 @@
   GCC:*_*_AARCH64_CC_FLAGS = -DENABLE_SIMPLE_INIT
 
 [PcdsFixedAtBuild.common]
+  gsm8250PkgTokenSpaceGuid.PcdEnableUfsIoc|TRUE
+
   gQcomTokenSpaceGuid.PcdMipiFrameBufferWidth|1600
   gQcomTokenSpaceGuid.PcdMipiFrameBufferHeight|2560
 

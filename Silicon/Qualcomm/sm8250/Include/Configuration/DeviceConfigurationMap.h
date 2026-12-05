@@ -19,7 +19,7 @@ static CONFIGURATION_DESCRIPTOR_EX gDeviceConfigurationDescriptorEx[] = {
 	{"EnableMultiThreading", 1},
 	{"EnableSDHCSwitch", 0x1},
 	{"EnableShell", 0x1},
-	{"EnableUfsIOC", 0},
+	{"EnableUfsIOC", FixedPcdGetBool (PcdEnableUfsIoc)},
 	{"EUDEnableAddr", 0x88E2000},
 	{"MaxCoreCnt", 8},
 	{"MaxLogFileSize", 0x400000},
