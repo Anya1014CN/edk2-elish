@@ -10,13 +10,18 @@ FILE DRIVER = 5bd181db-0487-4f1a-ae73-820e165611b3 {
 }
 
 // ACPI Tables
-FILE FREEFORM = 7E374E25-8E01-4FEE-87F2-390C23C606CD {   
-  SECTION RAW = Platform/Xiaomi/sm8250/AcpiTables/elish/DSDT.aml
-  SECTION RAW = Silicon/Qualcomm/sm8250/AcpiTables/Madt.aml
+FILE FREEFORM = 7E374E25-8E01-4FEE-87F2-390C23C606CD {
+  SECTION RAW = Platform/Xiaomi/sm8250/AcpiTables/elish/KonaDsdt.aml
   SECTION RAW = Silicon/Qualcomm/sm8250/AcpiTables/Madt.aml
   SECTION RAW = Silicon/Qualcomm/sm8250/AcpiTables/Facp.aml
   SECTION RAW = Silicon/Qualcomm/sm8250/AcpiTables/Gtdt.aml
   SECTION RAW = Silicon/Qualcomm/sm8250/AcpiTables/bgrt.aml
+  SECTION RAW = Platform/Xiaomi/sm8250/AcpiTables/elish/IORT.aml
+  SECTION RAW = Platform/Xiaomi/sm8250/AcpiTables/elish/DBG2.aml
+  SECTION RAW = Platform/Xiaomi/sm8250/AcpiTables/elish/PPTT.aml
+  SECTION RAW = Platform/Xiaomi/sm8250/AcpiTables/elish/Common.aml
+  SECTION RAW = Platform/Xiaomi/sm8250/AcpiTables/elish/elish-audio.aml
+  SECTION RAW = Platform/Xiaomi/sm8250/AcpiTables/elish/elish-sensors.aml
   SECTION UI = "AcpiTables"
 }
 
