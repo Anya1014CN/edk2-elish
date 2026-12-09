@@ -13,6 +13,9 @@
 
 !include Platform/Qualcomm/sm8250/sm8250.dsc
 
+[Components.common]
+  Platform/Xiaomi/sm8250/Drivers/ElishUsbDxe/ElishUsbDxe.inf
+
 [BuildOptions.common]
   GCC:*_*_AARCH64_CC_FLAGS = -DENABLE_SIMPLE_INIT
 
