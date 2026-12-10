@@ -1,4 +1,5 @@
 INF Platform/Xiaomi/sm8250/Drivers/ElishUsbDxe/ElishUsbDxe.inf
+INF Platform/Xiaomi/sm8250/Drivers/ElishOtgDxe/ElishOtgDxe.inf
 
 // per-device BSP DXEs
 FILE DRIVER = 5bd181db-0487-4f1a-ae73-820e165611b3 {

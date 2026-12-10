@@ -15,6 +15,7 @@
 
 [Components.common]
   Platform/Xiaomi/sm8250/Drivers/ElishUsbDxe/ElishUsbDxe.inf
+  Platform/Xiaomi/sm8250/Drivers/ElishOtgDxe/ElishOtgDxe.inf
 
 [BuildOptions.common]
   GCC:*_*_AARCH64_CC_FLAGS = -DENABLE_SIMPLE_INIT
