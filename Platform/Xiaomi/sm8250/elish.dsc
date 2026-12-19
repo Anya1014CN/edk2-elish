@@ -20,7 +20,7 @@
   Platform/Xiaomi/sm8250/Drivers/ElishPcieDxe/ElishPcieDxe.inf
 
 [BuildOptions.common]
-  GCC:*_*_AARCH64_CC_FLAGS = -DENABLE_SIMPLE_INIT
+  GCC:*_*_AARCH64_CC_FLAGS = -DENABLE_SIMPLE_INIT -DENABLE_LINUX_SIMPLE_MASS_STORAGE
 
 [PcdsFixedAtBuild.common]
   gsm8250PkgTokenSpaceGuid.PcdEnableUfsIoc|TRUE
