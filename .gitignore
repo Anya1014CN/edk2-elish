@@ -14,3 +14,5 @@ ramdisk
 *.rej
 *.orig
 *.fd
+
+/tools/elish-mass-storage/out/

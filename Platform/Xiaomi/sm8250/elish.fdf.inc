@@ -32,3 +32,11 @@ FILE FREEFORM = 7E374E25-8E01-4FEE-87F2-390C23C606CD {
 FILE FREEFORM = 25462CDA-221F-47DF-AC1D-259CFAA4E326 {
   SECTION RAW = Platform/Xiaomi/sm8250/FdtBlob_compat/elish.dtb
 }
+
+!if $(FD_SIZE) == 0x02000000
+// The Simple Init Mass Storage entry resolves this firmware file GUID.
+FILE APPLICATION = 2A24787E-E09C-43CE-B5CF-D03066F6092F {
+  SECTION PE32 = tools/elish-mass-storage/out/ElishMassStorage.efi
+  SECTION UI = "LinuxSimpleMassStorage"
+}
+!endif
