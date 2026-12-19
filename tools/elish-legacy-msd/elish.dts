@@ -1,0 +1,28 @@
+// SPDX-License-Identifier: BSD-3-Clause
+#include "sm8250-xiaomi-elish.dts"
+
+/ {
+    // The legacy kernel takes this DTB from EFI, after ABL has booted.
+    qcom,board-id = <0x2f 0>;
+};
+
+&usb_1_dwc3 {
+    /delete-property/ maximum-spped;
+    maximum-speed = "high-speed";
+};
+
+&adsp {
+    status = "disabled";
+};
+
+&cdsp {
+    status = "disabled";
+};
+
+&slpi {
+    status = "disabled";
+};
+
+&venus {
+    status = "disabled";
+};
