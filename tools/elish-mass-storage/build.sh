@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+export LC_ALL=C
 
 if (( $# != 2 )); then
     echo "Usage: $0 PATH_TO_CNB_KERNEL PATH_TO_STATIC_ARM64_BUSYBOX" >&2
@@ -7,6 +8,14 @@ if (( $# != 2 )); then
 fi
 
 source_dir=$(cd -- "$(dirname -- "$0")" && pwd)
+if [[ ! -d "$1" ]]; then
+    echo "Kernel checkout missing: $1 (set ELISH_KERNEL_DIR or clone cnb beside edk2-elish)." >&2
+    exit 1
+fi
+if [[ ! -s "$2" ]]; then
+    echo "Static ARM64 BusyBox missing: $2 (set ELISH_BUSYBOX_ARM64)." >&2
+    exit 1
+fi
 kernel=$(realpath -e -- "$1")
 busybox=$(realpath -e -- "$2")
 base=78694ac46c711bdb13e8b587afb4527d6ca9ae4c
@@ -29,7 +38,6 @@ if ! "${cross}readelf" -h "$busybox" | grep -E 'Machine:[[:space:]]+AArch64' >/d
     echo 'Provide a statically linked AArch64 BusyBox.' >&2
     exit 1
 fi
-
 
 out="$source_dir/out"
 mkdir -p "$out/root/bin" "$out/root/dev" "$out/root/proc" "$out/root/sys"
@@ -64,6 +72,7 @@ import sys
 from pathlib import Path
 
 data = Path(sys.argv[1]).read_bytes()
+assert b'-elish-msd' in data, 'Missing elish Mass Storage kernel version marker'
 assert data.startswith(b'MZ') and data[56:60] == b'ARM\x64', 'Missing ARM64 EFI stub'
 pe, = struct.unpack_from('<I', data, 60)
 assert data[pe:pe + 6] == b'PE\0\0\x64\xaa', 'Missing AArch64 PE header'

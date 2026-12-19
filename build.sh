@@ -107,6 +107,8 @@ function _build(){
 		fi
 	fi
 
+	_call_hook platform_pre_build||return "$?"
+
 	# based on the instructions from edk2-platform
 	rm -f "${OUTDIR}/boot-${DEVICE}${EXT}.img" "${OUTDIR}/uefi-${DEVICE}"*
 
@@ -121,7 +123,6 @@ function _build(){
 	make UEFI_BASE=${FD_BASE} UEFI_SIZE=${FD_SIZE}
 	popd
 
-	_call_hook platform_pre_build||return "$?"
 	mkdir -p "${ROOTDIR}/Common/edk2/Conf"
 	cp "${ROOTDIR}/tools/"{build_rule.txt,tools_def.txt} "${ROOTDIR}/Common/edk2/Conf/"
 	build \
