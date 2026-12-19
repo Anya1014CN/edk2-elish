@@ -64,4 +64,6 @@
   SOCSmbiosInfoLib|Silicon/Qualcomm/sm8250/Library/SOCSmbiosInfoLib/SOCSmbiosInfoLib.inf
 
 [Components.common]
+!ifndef $(ELISH_LEGACY_MASS_STORAGE)
   Platform/EFI_Binaries/Applications/LinuxSimpleMassStorage/LinuxSimpleMassStorage.inf
+!endif

@@ -1,4 +1,5 @@
 [Defines]
+  DEFINE ELISH_LEGACY_MASS_STORAGE = TRUE
   VENDOR_NAME                    = Xiaomi
   PLATFORM_NAME                  = elish
   PLATFORM_GUID                  = 28f1a3bf-193a-47e3-a7b9-5a435eaab2ee
@@ -14,6 +15,7 @@
 !include Platform/Qualcomm/sm8250/sm8250.dsc
 
 [Components.common]
+  Platform/Xiaomi/sm8250/Applications/ElishMassStorage/ElishMassStorage.inf
   Platform/Xiaomi/sm8250/Drivers/ElishUsbDxe/ElishUsbDxe.inf
   Platform/Xiaomi/sm8250/Drivers/ElishOtgDxe/ElishOtgDxe.inf
   Platform/Xiaomi/sm8250/Drivers/ElishClockDxe/ElishClockDxe.inf

@@ -1,0 +1,33 @@
+[Defines]
+  INF_VERSION    = 0x0001001B
+  BASE_NAME      = ElishMassStorage
+  FILE_GUID      = 2A24787E-E09C-43CE-B5CF-D03066F6092F
+  MODULE_TYPE    = UEFI_APPLICATION
+  VERSION_STRING = 1.0
+  ENTRY_POINT    = ElishMassStorageEntry
+
+[Sources]
+  ElishMassStorage.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  EmbeddedPkg/EmbeddedPkg.dec
+
+[LibraryClasses]
+  BaseLib
+  BaseMemoryLib
+  DevicePathLib
+  DxeServicesLib
+  MemoryAllocationLib
+  UefiApplicationEntryPoint
+  UefiBootServicesTableLib
+  UefiLib
+
+[Guids]
+  gFdtTableGuid
+  gLinuxEfiInitrdMediaGuid
+
+[Protocols]
+  gEfiDevicePathProtocolGuid
+  gEfiLoadedImageProtocolGuid
+  gEfiLoadFile2ProtocolGuid

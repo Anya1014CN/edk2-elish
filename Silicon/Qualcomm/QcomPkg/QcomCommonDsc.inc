@@ -513,7 +513,9 @@
   # Helper drivers
   Platform/RenegadePkg/Drivers/SetCPUFreqDxe/SetCPUFreqDxe.inf
   Platform/RenegadePkg/Drivers/KernelErrataPatcher/KernelErrataPatcher.inf
+!ifndef $(ELISH_LEGACY_MASS_STORAGE)
   Platform/EFI_Binaries/Applications/LinuxSimpleMassStorage/LinuxSimpleMassStorage.inf
+!endif
   Silicon/Qualcomm/QcomPkg/Drivers/SynapticsRmi4Dxe/SynapticsTouchDevice.inf
   Silicon/Qualcomm/QcomPkg/Drivers/SynapticsRmi4Dxe/SynapticsTouchDxe.inf
   Silicon/Qualcomm/QcomPkg/Drivers/SynapticsTCMDxe/SynapticsTCMDevice.inf
