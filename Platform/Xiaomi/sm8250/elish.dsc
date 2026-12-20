@@ -1,5 +1,7 @@
 [Defines]
   DEFINE ELISH_LEGACY_MASS_STORAGE = TRUE
+  # The Qualcomm reset driver consumes Simple Init's RESET_PARAM data.
+  DEFINE USE_QCOM_RESET_RUNTIME  = TRUE
   VENDOR_NAME                    = Xiaomi
   PLATFORM_NAME                  = elish
   PLATFORM_GUID                  = 28f1a3bf-193a-47e3-a7b9-5a435eaab2ee
