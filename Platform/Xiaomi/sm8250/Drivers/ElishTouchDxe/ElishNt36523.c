@@ -20,6 +20,9 @@
 #define NVT_EVENT_BUFFER    0x02FE00U
 #define NVT_HOST_COMMAND    (NVT_EVENT_BUFFER + 0x50U)
 #define NVT_RESET_STATE     (NVT_EVENT_BUFFER + 0x60U)
+#define NVT_RESET_REK       0xA1U
+#define NVT_REK_FINISHED    0xA2U
+#define NVT_RESET_MAX       0xAFU
 #define NVT_FW_INFO         (NVT_EVENT_BUFFER + 0x78U)
 #define NVT_BOOT_READY      0x03F10DU
 #define NVT_AUTO_COPY       0x03F7E8U
@@ -407,7 +410,7 @@ DownloadFirmware (
   }
 
   MicroSecondDelay (5000);
-  Status = WaitRegister (NVT_RESET_STATE, 0xA1, 0xAF, 50, 10000);
+  Status = WaitRegister (NVT_RESET_STATE, NVT_RESET_REK, NVT_RESET_MAX, 50, 10000);
   if (EFI_ERROR (Status) && !EFI_ERROR (ReadRegister (NVT_CRC_RESULT, &Value, 1))) {
     DEBUG ((DEBUG_ERROR, "ElishTouch: firmware boot failed, CRC status %02x\n", Value));
   }
@@ -478,6 +481,13 @@ ElishTouchStart (
   }
 
   if (EFI_ERROR (Status)) {
+    return Status;
+  }
+
+  // REK means baseline calibration has started. Give it time to finish
+  // before the input poller interprets blank coordinate frames as a fault.
+  Status = WaitRegister (NVT_RESET_STATE, NVT_REK_FINISHED, NVT_RESET_MAX, 30, 10000);
+  if (EFI_ERROR (Status) && (Status != EFI_TIMEOUT)) {
     return Status;
   }
 

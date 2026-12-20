@@ -20,7 +20,8 @@
 #define TOUCH_MAX_ERRORS  3U
 #define TOUCH_RESET_AFTER 25U
 #define TOUCH_IDLE_POLLS  250U
-#define TOUCH_RETRY_POLLS 500U
+#define TOUCH_RECOVERY_COOLDOWN_POLLS  50U
+#define TOUCH_RETRY_POLLS              100U
 
 STATIC CONST EFI_GUID mFirmwareGuid = {
   0x33a82e6a, 0xa536, 0x4863, { 0x95, 0x5f, 0xf0, 0x64, 0xf6, 0xc0, 0xbb, 0x99 }
@@ -150,13 +151,14 @@ PollTouch (
     } else {
       DEBUG ((DEBUG_ERROR, "ElishTouch: could not reconfigure SE4: %r\n", Status));
     }
-    mRetryPolls = TOUCH_RETRY_POLLS;
     if (EFI_ERROR (Status)) {
       DEBUG ((DEBUG_ERROR, "ElishTouch: recovery failed: %r\n", Status));
+      mRetryPolls = TOUCH_RETRY_POLLS;
     } else {
       mErrors = 0;
       mIdlePolls = 0;
       mNeedsRecovery = FALSE;
+      mRetryPolls = TOUCH_RECOVERY_COOLDOWN_POLLS;
     }
 
     return;
