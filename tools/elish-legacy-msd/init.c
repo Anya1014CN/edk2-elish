@@ -195,6 +195,8 @@ int main(void)
     write_attr("strings/0x409/product", "Xiaomi Pad 5 Pro UFS\n");
     make_dir("configs/c.1");
     make_dir("functions/mass_storage.0");
+    // The UFS media is fixed even though the USB connection can be unplugged.
+    write_attr("functions/mass_storage.0/lun.0/removable", "0\n");
     write_attr(lun_ro, "0\n");
     write_attr("functions/mass_storage.0/lun.0/file", "/dev/elish-ufs\n");
     // The gadget may fall back to read-only when it opens the backing device.
