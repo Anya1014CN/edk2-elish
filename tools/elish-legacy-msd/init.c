@@ -151,6 +151,10 @@ int main(void)
         if (disk_found && udc_found) {
             break;
         }
+        if (attempt % 10 == 0) {
+            printf("Waiting (%us): UFS LUN 0 %s, USB controller %s\n",
+                   attempt, disk_found ? disk : "pending", udc_found ? udc : "pending");
+        }
         sleep(1);
     }
     printf("UFS LUN 0: %s; USB device controller: %s\n",

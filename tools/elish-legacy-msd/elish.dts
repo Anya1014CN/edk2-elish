@@ -11,6 +11,20 @@
     maximum-speed = "high-speed";
 };
 
+&apps_rsc {
+    // Match the Linux 6.1 SM8250 binding, which has no PSCI domain here.
+    /delete-property/ power-domains;
+};
+
+// Keep the panel bias rails on while the EFI framebuffer owns the display.
+&bl_vddpos_5p5 {
+    regulator-always-on;
+};
+
+&bl_vddneg_5p5 {
+    regulator-always-on;
+};
+
 &adsp {
     status = "disabled";
 };
