@@ -138,10 +138,6 @@ ElishSpiStart (
 {
   EFI_STATUS  Status;
   UINT32      ActualRate;
-  UINT32      Revision;
-  UINT32      TxParams;
-  UINT32      RxParams;
-  UINT32      Packing[2];
 
   Status = gBS->LocateProtocol (&gEfiClockProtocolGuid, NULL, (VOID **)&mClock);
   if (EFI_ERROR (Status)) {
@@ -177,6 +173,28 @@ ElishSpiStart (
     mClocksOn++;
   }
 
+  for (UINTN Index = 0; Index < ARRAY_SIZE (mSpiPins); Index++) {
+    Status = mTlmm->ConfigGpio (mSpiPins[Index], TLMM_GPIO_ENABLE);
+    if (EFI_ERROR (Status)) {
+      return Status;
+    }
+
+    mPinsConfigured++;
+  }
+
+  return ElishSpiConfigure ();
+}
+
+EFI_STATUS
+ElishSpiConfigure (
+  VOID
+  )
+{
+  UINT32 Revision;
+  UINT32 TxParams;
+  UINT32 RxParams;
+  UINT32 Packing[2];
+
   // The stock boot chain must have loaded the SPI serial-engine firmware.
   Revision = MmioRead32 (GENI_BASE + GENI_FW_REVISION);
   TxParams = MmioRead32 (GENI_BASE + GENI_TX_PARAMS);
@@ -190,16 +208,18 @@ ElishSpiStart (
   }
 
   if ((MmioRead32 (GENI_BASE + GENI_STATUS) & M_ACTIVE) != 0) {
-    return EFI_NOT_READY;
+    AbortCommand ();
+    if ((MmioRead32 (GENI_BASE + GENI_STATUS) & M_ACTIVE) != 0) {
+      return EFI_NOT_READY;
+    }
   }
 
-  for (UINTN Index = 0; Index < ARRAY_SIZE (mSpiPins); Index++) {
-    Status = mTlmm->ConfigGpio (mSpiPins[Index], TLMM_GPIO_ENABLE);
-    if (EFI_ERROR (Status)) {
-      return Status;
+  for (UINT32 Word = 0; Word < mRxDepth; Word++) {
+    if ((MmioRead32 (GENI_BASE + GENI_RX_STATUS) & RX_WORDS_MASK) == 0) {
+      break;
     }
 
-    mPinsConfigured++;
+    MmioRead32 (GENI_BASE + GENI_RX_FIFO);
   }
 
   MmioOr32 (GENI_BASE + GENI_CGC_CTRL, 0x7FU);

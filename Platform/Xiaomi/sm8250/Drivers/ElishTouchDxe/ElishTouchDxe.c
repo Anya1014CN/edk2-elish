@@ -144,7 +144,12 @@ PollTouch (
     }
 
     DEBUG ((DEBUG_INFO, "ElishTouch: reloading NT36523 firmware\n"));
-    Status = ElishTouchStart (mFirmware, mFirmwareSize);
+    Status = ElishSpiConfigure ();
+    if (!EFI_ERROR (Status)) {
+      Status = ElishTouchStart (mFirmware, mFirmwareSize);
+    } else {
+      DEBUG ((DEBUG_ERROR, "ElishTouch: could not reconfigure SE4: %r\n", Status));
+    }
     mRetryPolls = TOUCH_RETRY_POLLS;
     if (EFI_ERROR (Status)) {
       DEBUG ((DEBUG_ERROR, "ElishTouch: recovery failed: %r\n", Status));

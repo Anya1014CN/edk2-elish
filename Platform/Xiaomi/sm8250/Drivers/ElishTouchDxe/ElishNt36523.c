@@ -500,8 +500,8 @@ ElishTouchRead (
 {
   UINT8       Frame[NVT_POINT_BYTES];
   UINT8       Sum;
-  UINT8       Idle;
   UINT8       NextContact;
+  BOOLEAN     Uniform;
   BOOLEAN     EsdReset;
   BOOLEAN     Watchdog;
   EFI_STATUS  Status;
@@ -511,12 +511,12 @@ ElishTouchRead (
     return Status;
   }
 
-  // Reset and watchdog frames can be distinguished from the normal idle report.
-  Idle = 0xFF;
+  // The elish idle lockup can return a repeated byte even with valid FWINFO.
+  Uniform = TRUE;
   EsdReset = TRUE;
   Watchdog = TRUE;
   for (UINTN Index = 0; Index < 8; Index++) {
-    Idle &= Frame[Index];
+    Uniform = Uniform && (Frame[Index] == Frame[0]);
     if (Index < 6) {
       EsdReset = EsdReset && (Frame[Index] == 0x77);
       Watchdog = Watchdog && ((Frame[Index] == 0xFD) || (Frame[Index] == 0xFE));
@@ -527,8 +527,11 @@ ElishTouchRead (
     return EFI_DEVICE_ERROR;
   }
 
-  // Some controller revisions fill the idle report with 0xff.
-  if (Idle == 0xFF) {
+  if (Uniform) {
+    if (Frame[0] != 0xFF) {
+      return EFI_DEVICE_ERROR;
+    }
+
     *Contact = 0;
     return EFI_SUCCESS;
   }
