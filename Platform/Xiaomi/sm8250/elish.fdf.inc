@@ -2,6 +2,11 @@ INF Platform/Xiaomi/sm8250/Drivers/ElishUsbDxe/ElishUsbDxe.inf
 INF Platform/Xiaomi/sm8250/Drivers/ElishOtgDxe/ElishOtgDxe.inf
 INF Platform/Xiaomi/sm8250/Drivers/ElishClockDxe/ElishClockDxe.inf
 INF Platform/Xiaomi/sm8250/Drivers/ElishPcieDxe/ElishPcieDxe.inf
+INF Platform/Xiaomi/sm8250/Drivers/ElishTouchDxe/ElishTouchDxe.inf
+
+FILE FREEFORM = 33A82E6A-A536-4863-955F-F064F6C0BB99 {
+  SECTION RAW = tools/elish-touch/out/nt36523.bin
+}
 
 // per-device BSP DXEs
 FILE DRIVER = 5bd181db-0487-4f1a-ae73-820e165611b3 {

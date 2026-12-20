@@ -1,0 +1,40 @@
+[Defines]
+  INF_VERSION                    = 0x0001001B
+  BASE_NAME                      = ElishTouchDxe
+  FILE_GUID                      = FB790727-6C0A-4913-8BDB-600AF31C9280
+  MODULE_TYPE                    = DXE_DRIVER
+  VERSION_STRING                 = 1.0
+  ENTRY_POINT                    = ElishTouchDxeEntryPoint
+
+[Sources]
+  ElishGeniSpi.c
+  ElishNt36523.c
+  ElishTouch.h
+  ElishTouchDxe.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  Silicon/Qualcomm/QcomPkg/QcomPkg.dec
+
+[LibraryClasses]
+  BaseLib
+  BaseMemoryLib
+  DebugLib
+  DxeServicesLib
+  IoLib
+  MemoryAllocationLib
+  TimerLib
+  UefiBootServicesTableLib
+  UefiDriverEntryPoint
+
+[Protocols]
+  gEfiAbsolutePointerProtocolGuid                ## PRODUCES
+  gEfiClockProtocolGuid                          ## CONSUMES
+  gEfiTimerArchProtocolGuid                      ## CONSUMES
+  gQcomTlmmProtocolGuid                          ## CONSUMES
+
+[Guids]
+  gEfiEventExitBootServicesGuid                  ## CONSUMES ## Event
+
+[Depex]
+  gEfiClockProtocolGuid AND gEfiTimerArchProtocolGuid AND gQcomTlmmProtocolGuid

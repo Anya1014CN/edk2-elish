@@ -16,3 +16,4 @@ ramdisk
 *.fd
 
 /tools/elish-legacy-msd/out/
+/tools/elish-touch/out/
