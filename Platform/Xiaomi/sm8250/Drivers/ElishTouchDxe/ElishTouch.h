@@ -37,6 +37,11 @@ ElishTouchStart (
   );
 
 EFI_STATUS
+ElishTouchCheckFirmware (
+  VOID
+  );
+
+EFI_STATUS
 ElishTouchRead (
   IN OUT UINT8   *Contact,
   OUT UINT16     *X,

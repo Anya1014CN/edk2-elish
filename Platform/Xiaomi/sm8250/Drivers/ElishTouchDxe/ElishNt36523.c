@@ -415,6 +415,37 @@ DownloadFirmware (
   return Status;
 }
 
+STATIC
+EFI_STATUS
+ReadFirmwareInfo (
+  OUT UINT8  *Info,
+  IN UINTN   Length
+  )
+{
+  EFI_STATUS Status;
+
+  Status = ReadRegister (NVT_FW_INFO, Info, Length);
+  if (EFI_ERROR (Status)) {
+    return Status;
+  }
+
+  if (((Info[0] ^ Info[1]) != 0xFF) || (Info[0] == 0) || (Info[0] == 0xFF)) {
+    return EFI_DEVICE_ERROR;
+  }
+
+  return EFI_SUCCESS;
+}
+
+EFI_STATUS
+ElishTouchCheckFirmware (
+  VOID
+  )
+{
+  UINT8 Version[2];
+
+  return ReadFirmwareInfo (Version, sizeof (Version));
+}
+
 EFI_STATUS
 ElishTouchStart (
   IN CONST UINT8  *Firmware,
@@ -450,13 +481,9 @@ ElishTouchStart (
     return Status;
   }
 
-  Status = ReadRegister (NVT_FW_INFO, Info, sizeof (Info));
+  Status = ReadFirmwareInfo (Info, sizeof (Info));
   if (EFI_ERROR (Status)) {
     return Status;
-  }
-
-  if (((Info[0] ^ Info[1]) != 0xFF) || (Info[0] == 0) || (Info[0] == 0xFF)) {
-    return EFI_DEVICE_ERROR;
   }
 
   DEBUG ((DEBUG_INFO, "ElishTouch: NT36523 firmware %02x ready (%u x %u)\n",
@@ -475,6 +502,8 @@ ElishTouchRead (
   UINT8       Sum;
   UINT8       Idle;
   UINT8       NextContact;
+  BOOLEAN     EsdReset;
+  BOOLEAN     Watchdog;
   EFI_STATUS  Status;
 
   Status = ReadRegister (NVT_EVENT_BUFFER, Frame, sizeof (Frame));
@@ -482,12 +511,23 @@ ElishTouchRead (
     return Status;
   }
 
-  // Some controller revisions fill the idle report with 0xff.
+  // Reset and watchdog frames can be distinguished from the normal idle report.
   Idle = 0xFF;
+  EsdReset = TRUE;
+  Watchdog = TRUE;
   for (UINTN Index = 0; Index < 8; Index++) {
     Idle &= Frame[Index];
+    if (Index < 6) {
+      EsdReset = EsdReset && (Frame[Index] == 0x77);
+      Watchdog = Watchdog && ((Frame[Index] == 0xFD) || (Frame[Index] == 0xFE));
+    }
   }
 
+  if (EsdReset || Watchdog) {
+    return EFI_DEVICE_ERROR;
+  }
+
+  // Some controller revisions fill the idle report with 0xff.
   if (Idle == 0xFF) {
     *Contact = 0;
     return EFI_SUCCESS;

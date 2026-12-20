@@ -18,6 +18,9 @@
 #define TOUCH_POLL_100NS  100000U
 #define TOUCH_QUEUE_SIZE  16U
 #define TOUCH_MAX_ERRORS  3U
+#define TOUCH_RESET_AFTER 25U
+#define TOUCH_IDLE_POLLS  250U
+#define TOUCH_RETRY_POLLS 500U
 
 STATIC CONST EFI_GUID mFirmwareGuid = {
   0x33a82e6a, 0xa536, 0x4863, { 0x95, 0x5f, 0xf0, 0x64, 0xf6, 0xc0, 0xbb, 0x99 }
@@ -33,7 +36,12 @@ STATIC EFI_ABSOLUTE_POINTER_STATE mQueue[TOUCH_QUEUE_SIZE];
 STATIC UINTN                      mHead;
 STATIC UINTN                      mCount;
 STATIC UINTN                      mErrors;
+STATIC UINTN                      mIdlePolls;
+STATIC UINTN                      mRetryPolls;
+STATIC VOID                      *mFirmware;
+STATIC UINTN                      mFirmwareSize;
 STATIC UINT8                      mContact;
+STATIC BOOLEAN                    mNeedsRecovery;
 STATIC BOOLEAN                    mStopped;
 
 STATIC
@@ -126,21 +134,49 @@ PollTouch (
     return;
   }
 
+  if (mRetryPolls != 0) {
+    mRetryPolls--;
+  }
+
+  if (mNeedsRecovery) {
+    if (mRetryPolls != 0) {
+      return;
+    }
+
+    DEBUG ((DEBUG_INFO, "ElishTouch: reloading NT36523 firmware\n"));
+    Status = ElishTouchStart (mFirmware, mFirmwareSize);
+    mRetryPolls = TOUCH_RETRY_POLLS;
+    if (EFI_ERROR (Status)) {
+      DEBUG ((DEBUG_ERROR, "ElishTouch: recovery failed: %r\n", Status));
+    } else {
+      mErrors = 0;
+      mIdlePolls = 0;
+      mNeedsRecovery = FALSE;
+    }
+
+    return;
+  }
+
   X = (UINT16)mCurrent.CurrentX;
   Y = (UINT16)mCurrent.CurrentY;
   Status = ElishTouchRead (&mContact, &X, &Y);
   if (EFI_ERROR (Status)) {
-    if (mErrors < TOUCH_MAX_ERRORS) {
-      mErrors++;
-    }
-
+    mIdlePolls = 0;
+    mErrors++;
     if (mErrors < TOUCH_MAX_ERRORS) {
       return;
     }
 
     mContact = 0;
+    mNeedsRecovery = mErrors >= TOUCH_RESET_AFTER;
   } else {
     mErrors = 0;
+    if (mContact != 0) {
+      mIdlePolls = 0;
+    } else if (++mIdlePolls == TOUCH_IDLE_POLLS) {
+      mIdlePolls = 0;
+      mNeedsRecovery = EFI_ERROR (ElishTouchCheckFirmware ());
+    }
   }
 
   Buttons = (mContact != 0) ? EFI_ABSP_TouchActive : 0;
@@ -182,8 +218,6 @@ ElishTouchDxeEntryPoint (
   IN EFI_SYSTEM_TABLE  *SystemTable
   )
 {
-  VOID        *Firmware;
-  UINTN       FirmwareSize;
   EFI_STATUS  Status;
   EFI_HANDLE  Handle;
   EFI_EVENT   Timer;
@@ -191,8 +225,7 @@ ElishTouchDxeEntryPoint (
 
   (VOID)ImageHandle;
   (VOID)SystemTable;
-  Firmware = NULL;
-  Status = GetSectionFromFv (&mFirmwareGuid, EFI_SECTION_RAW, 0, &Firmware, &FirmwareSize);
+  Status = GetSectionFromFv (&mFirmwareGuid, EFI_SECTION_RAW, 0, &mFirmware, &mFirmwareSize);
   if (EFI_ERROR (Status)) {
     DEBUG ((DEBUG_ERROR, "ElishTouch: firmware section: %r\n", Status));
     return Status;
@@ -200,14 +233,14 @@ ElishTouchDxeEntryPoint (
 
   Status = ElishSpiStart ();
   if (!EFI_ERROR (Status)) {
-    Status = ElishTouchStart (Firmware, FirmwareSize);
+    Status = ElishTouchStart (mFirmware, mFirmwareSize);
   } else {
     DEBUG ((DEBUG_ERROR, "ElishTouch: QUP0 SE4 setup: %r\n", Status));
   }
 
-  FreePool (Firmware);
   if (EFI_ERROR (Status)) {
     DEBUG ((DEBUG_ERROR, "ElishTouch: initialization failed: %r\n", Status));
+    FreePool (mFirmware);
     ElishSpiStop ();
     return Status;
   }
@@ -248,6 +281,7 @@ ElishTouchDxeEntryPoint (
       gBS->CloseEvent (mPointer.WaitForInput);
     }
 
+    FreePool (mFirmware);
     ElishSpiStop ();
   }
 
