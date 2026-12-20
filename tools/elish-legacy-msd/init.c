@@ -120,9 +120,10 @@ static bool find_udc(char name[NAME_MAX + 1])
 
 int main(void)
 {
+    static const char lun_ro[] = "functions/mass_storage.0/lun.0/ro";
     char disk[NAME_MAX + 1], udc[NAME_MAX + 1];
     char path[PATH_MAX], udc_value[NAME_MAX + 2];
-    unsigned int major_number, minor_number, sector_size;
+    unsigned int major_number, minor_number, sector_size, read_only;
     bool disk_found = false, udc_found = false;
 
     if (mount("tmpfs", "/dev", "tmpfs", 0, "mode=0755") == 0) {
@@ -138,7 +139,7 @@ int main(void)
         }
     }
     setvbuf(stdout, NULL, _IONBF, 0);
-    puts("elish Mass Storage (external initramfs, read-only)");
+    puts("elish Mass Storage (external initramfs)");
     if (mount("sysfs", "/sys", "sysfs", 0, NULL) < 0 ||
         mount("configfs", "/sys/kernel/config", "configfs", 0, NULL) < 0) {
         perror("mount");
@@ -194,14 +195,20 @@ int main(void)
     write_attr("strings/0x409/product", "Xiaomi Pad 5 Pro UFS\n");
     make_dir("configs/c.1");
     make_dir("functions/mass_storage.0");
-    write_attr("functions/mass_storage.0/lun.0/ro", "1\n");
+    write_attr(lun_ro, "0\n");
     write_attr("functions/mass_storage.0/lun.0/file", "/dev/elish-ufs\n");
+    // The gadget may fall back to read-only when it opens the backing device.
+    attr = fopen(lun_ro, "r");
+    if (!attr || fscanf(attr, "%u", &read_only) != 1 || read_only != 0) {
+        fail("UFS user LUN did not open for writing");
+    }
+    fclose(attr);
     if (symlink("functions/mass_storage.0", "configs/c.1/mass_storage.0") < 0) {
         perror("symlink");
         fail("cannot attach the Mass Storage function");
     }
     snprintf(udc_value, sizeof(udc_value), "%s\n", udc);
     write_attr("UDC", udc_value);
-    puts("UFS user LUN exported read-only, 4096 bytes per logical sector.");
+    puts("UFS user LUN exported read/write, 4096 bytes per logical sector.");
     hold();
 }
