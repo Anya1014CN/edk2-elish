@@ -138,7 +138,7 @@ int main(void)
         }
     }
     setvbuf(stdout, NULL, _IONBF, 0);
-    puts("elish Mass Storage (original Linux EFI, read-only)");
+    puts("elish Mass Storage (external initramfs, read-only)");
     if (mount("sysfs", "/sys", "sysfs", 0, NULL) < 0 ||
         mount("configfs", "/sys/kernel/config", "configfs", 0, NULL) < 0) {
         perror("mount");

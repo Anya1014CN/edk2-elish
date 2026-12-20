@@ -149,7 +149,7 @@ ElishMassStorageEntry (
 
   LoadedKernel->LoadOptions = Options;
   LoadedKernel->LoadOptionsSize = sizeof (Options);
-  Print (L"elish Mass Storage: starting the bundled Linux with mainline DTB and initrd\n");
+  Print (L"elish Mass Storage: starting Linux with the elish DTB and external initramfs\n");
   Status = gBS->StartImage (KernelImage, NULL, NULL);
   // The image core unloads an EFI application when StartImage returns.
   KernelImage = NULL;

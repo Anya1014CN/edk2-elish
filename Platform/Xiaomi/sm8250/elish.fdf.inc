@@ -35,9 +35,9 @@ FILE FREEFORM = 25462CDA-221F-47DF-AC1D-259CFAA4E326 {
 
 INF Platform/Xiaomi/sm8250/Applications/ElishMassStorage/ElishMassStorage.inf
 
-// Legacy payload launch data. The stock EFI remains byte-for-byte intact.
+// Boot data for the Mass Storage loader.
 FILE FREEFORM = 1B072A33-6E76-481D-AD82-874521B7F53C {
   SECTION RAW = tools/elish-legacy-msd/out/elish.dtb
   SECTION RAW = tools/elish-legacy-msd/out/initramfs.cpio
-  SECTION RAW = Platform/EFI_Binaries/Applications/LinuxSimpleMassStorage/LinuxSimpleMassStorage.efi
+  SECTION RAW = tools/elish-legacy-msd/out/LinuxSimpleMassStorage.efi
 }
