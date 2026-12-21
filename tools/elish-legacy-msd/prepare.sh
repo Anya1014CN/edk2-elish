@@ -6,6 +6,7 @@ linux=${1:?Specify the Linux v6.3 device-tree checkout}
 qcom="$linux/arch/arm64/boot/dts/qcom"
 kernel=${2:?Specify the Linux v6.1-rc4 kernel checkout}
 msd=${3:?Specify the Linux Simple Mass Storage source checkout}
+kernel_revision=0ef022703adb7298af703d4bd7908faec63f2da9
 out="$source_dir/out"
 kernel_out="$out/kernel"
 cross=${CROSS_COMPILE:-aarch64-linux-gnu-}
@@ -15,8 +16,9 @@ if [[ ! -f "$qcom/sm8250-xiaomi-elish.dts" ]]; then
     exit 1
 fi
 
-if [[ $(git -C "$kernel" rev-parse HEAD) != f0c4d9fc9cc9462659728d168387191387e903cc ]]; then
-    echo "Expected upstream Linux v6.1-rc4 in $kernel (set ELISH_MSD_KERNEL_DIR)." >&2
+if [[ $(git -C "$kernel" rev-parse HEAD 2>/dev/null) != "$kernel_revision" ]]; then
+    echo "Expected Anya1014CN/linux commit $kernel_revision in $kernel (set ELISH_MSD_KERNEL_DIR)." >&2
+    echo "Clone https://github.com/Anya1014CN/linux.git, branch elish-msd-bot, and check out that commit." >&2
     exit 1
 fi
 if [[ $(git -C "$msd" rev-parse HEAD) != d8a7102b31211b675c1997161f11b56eb7b5a84f ]]; then
@@ -36,7 +38,7 @@ cpp -nostdinc -I "$linux/include" -I "$linux/include/uapi/linux" -I "$qcom" -und
     printf '%s\n' dev sys init | cpio --quiet -o -H newc --owner=0:0 > "$out/initramfs.cpio"
 )
 
-# Keep the upstream source trees untouched. The external CPIO supplies /init.
+# Build the pinned kernel checkout as-is. The external CPIO supplies /init.
 mkdir -p "$kernel_out"
 (
     cd "$kernel_out"
