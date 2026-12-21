@@ -14,6 +14,19 @@
 #include <sys/sysmacros.h>
 #include <unistd.h>
 
+#define UFS_DEVICE "/dev/elish-ufs"
+#define USB_CONFIG "configs/c.1"
+#define TCM_FUNCTION "functions/tcm.target"
+#define TCM_HBA "/sys/kernel/config/target/core/iblock_0"
+#define TCM_DEVICE TCM_HBA "/elish-ufs"
+#define TCM_FABRIC "/sys/kernel/config/target/usb_gadget"
+#define TCM_NAA "naa.1234567890"
+#define TCM_PORT TCM_FABRIC "/" TCM_NAA
+#define TCM_TPG TCM_PORT "/tpgt_1"
+#define TCM_LUN TCM_TPG "/lun/lun_0"
+#define TCM_LUN_LINK TCM_LUN "/virtual_scsi_port"
+#define TCM_CONFIG_LINK USB_CONFIG "/target"
+
 static void hold(void)
 {
     for (;;) {
@@ -27,23 +40,31 @@ static void fail(const char *message)
     hold();
 }
 
-static void write_attr(const char *path, const char *value)
+static bool set_attr(const char *path, const char *value)
 {
     int fd = open(path, O_WRONLY | O_CLOEXEC);
     if (fd < 0) {
         perror(path);
-        fail("cannot open gadget attribute");
+        return false;
     }
     size_t size = strlen(value);
     ssize_t written = write(fd, value, size);
-    if (written < 0 || (size_t)written != size) {
+    if (written < 0) {
         perror(path);
-        close(fd);
-        fail("cannot set gadget attribute");
+    } else if ((size_t)written != size) {
+        fprintf(stderr, "Mass Storage: short write to %s\n", path);
     }
     if (close(fd) < 0) {
         perror(path);
-        fail("cannot close gadget attribute");
+        return false;
+    }
+    return written >= 0 && (size_t)written == size;
+}
+
+static void write_attr(const char *path, const char *value)
+{
+    if (!set_attr(path, value)) {
+        fail("cannot set gadget attribute");
     }
 }
 
@@ -118,12 +139,91 @@ static bool find_udc(char name[NAME_MAX + 1])
     return found;
 }
 
-int main(void)
+/* Use Linux Simple Mass Storage's target-core setup for the selected UFS LUN. */
+static bool start_tcm(const char *udc_value)
+{
+    static const char *const dirs[] = {
+        TCM_FUNCTION, TCM_HBA, TCM_DEVICE, TCM_FABRIC, TCM_PORT, TCM_TPG, TCM_LUN,
+    };
+    size_t created = 0;
+
+    for (; created < sizeof(dirs) / sizeof(dirs[0]); created++) {
+        if (mkdir(dirs[created], 0755) < 0) {
+            perror(dirs[created]);
+            goto remove_dirs;
+        }
+    }
+
+    if (!set_attr(TCM_DEVICE "/control", "udev_path=" UFS_DEVICE ",readonly=0\n") ||
+        !set_attr(TCM_DEVICE "/enable", "1\n") ||
+        !set_attr(TCM_TPG "/nexus", TCM_NAA "\n")) {
+        goto remove_dirs;
+    }
+    if (symlink(TCM_DEVICE, TCM_LUN_LINK) < 0) {
+        perror(TCM_LUN_LINK);
+        goto remove_dirs;
+    }
+    if (!set_attr(TCM_TPG "/enable", "1\n")) {
+        goto unlink_lun;
+    }
+    if (symlink(TCM_FUNCTION, TCM_CONFIG_LINK) < 0) {
+        perror(TCM_CONFIG_LINK);
+    } else {
+        if (set_attr("UDC", udc_value)) {
+            return true;
+        }
+        if (unlink(TCM_CONFIG_LINK) < 0) {
+            perror(TCM_CONFIG_LINK);
+            fail("cannot detach the TCM USB function");
+        }
+    }
+    write_attr(TCM_TPG "/enable", "0\n");
+
+unlink_lun:
+    if (unlink(TCM_LUN_LINK) < 0) {
+        perror(TCM_LUN_LINK);
+        fail("cannot unlink the TCM LUN");
+    }
+remove_dirs:
+    // Release iblock's exclusive claim before opening the same disk via BOT.
+    while (created != 0) {
+        const char *path = dirs[--created];
+        if (rmdir(path) < 0) {
+            perror(path);
+            fail("cannot remove the incomplete TCM configuration");
+        }
+    }
+    return false;
+}
+
+static void start_bot(const char *udc_value)
 {
     static const char lun_ro[] = "functions/mass_storage.0/lun.0/ro";
+    unsigned int read_only;
+
+    make_dir("functions/mass_storage.0");
+    // The UFS media is fixed even though the USB connection can be unplugged.
+    write_attr("functions/mass_storage.0/lun.0/removable", "0\n");
+    write_attr(lun_ro, "0\n");
+    write_attr("functions/mass_storage.0/lun.0/file", UFS_DEVICE "\n");
+    // The gadget may fall back to read-only when it opens the backing device.
+    FILE *attr = fopen(lun_ro, "r");
+    if (!attr || fscanf(attr, "%u", &read_only) != 1 || read_only != 0) {
+        fail("UFS user LUN did not open for writing");
+    }
+    fclose(attr);
+    if (symlink("functions/mass_storage.0", USB_CONFIG "/mass_storage.0") < 0) {
+        perror("symlink");
+        fail("cannot attach the Mass Storage function");
+    }
+    write_attr("UDC", udc_value);
+}
+
+int main(void)
+{
     char disk[NAME_MAX + 1], udc[NAME_MAX + 1];
     char path[PATH_MAX], udc_value[NAME_MAX + 2];
-    unsigned int major_number, minor_number, sector_size, read_only;
+    unsigned int major_number, minor_number, sector_size;
     bool disk_found = false, udc_found = false;
 
     if (mount("tmpfs", "/dev", "tmpfs", 0, "mode=0755") == 0) {
@@ -176,7 +276,7 @@ int main(void)
         fail("could not read the UFS device number");
     }
     fclose(attr);
-    if (mknod("/dev/elish-ufs", S_IFBLK | 0600, makedev(major_number, minor_number)) < 0) {
+    if (mknod(UFS_DEVICE, S_IFBLK | 0600, makedev(major_number, minor_number)) < 0) {
         perror("mknod");
         fail("cannot open the UFS user LUN");
     }
@@ -193,24 +293,14 @@ int main(void)
     write_attr("idProduct", "0x1234\n");
     make_dir("strings/0x409");
     write_attr("strings/0x409/product", "Xiaomi Pad 5 Pro UFS\n");
-    make_dir("configs/c.1");
-    make_dir("functions/mass_storage.0");
-    // The UFS media is fixed even though the USB connection can be unplugged.
-    write_attr("functions/mass_storage.0/lun.0/removable", "0\n");
-    write_attr(lun_ro, "0\n");
-    write_attr("functions/mass_storage.0/lun.0/file", "/dev/elish-ufs\n");
-    // The gadget may fall back to read-only when it opens the backing device.
-    attr = fopen(lun_ro, "r");
-    if (!attr || fscanf(attr, "%u", &read_only) != 1 || read_only != 0) {
-        fail("UFS user LUN did not open for writing");
-    }
-    fclose(attr);
-    if (symlink("functions/mass_storage.0", "configs/c.1/mass_storage.0") < 0) {
-        perror("symlink");
-        fail("cannot attach the Mass Storage function");
-    }
+    make_dir(USB_CONFIG);
     snprintf(udc_value, sizeof(udc_value), "%s\n", udc);
-    write_attr("UDC", udc_value);
-    puts("UFS user LUN exported read/write, 4096 bytes per logical sector.");
+    if (start_tcm(udc_value)) {
+        puts("UFS user LUN exported read/write via TCM/iblock (UAS/BOT), 4096-byte sectors.");
+    } else {
+        puts("TCM setup failed, falling back to fixed-disk BOT.");
+        start_bot(udc_value);
+        puts("UFS user LUN exported read/write via BOT, 4096-byte sectors.");
+    }
     hold();
 }
