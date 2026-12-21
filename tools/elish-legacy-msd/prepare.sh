@@ -7,7 +7,9 @@ qcom="$linux/arch/arm64/boot/dts/qcom"
 kernel=${2:?Specify the Linux v6.1-rc4 kernel checkout}
 msd=${3:?Specify the Linux Simple Mass Storage source checkout}
 out="$source_dir/out"
-kernel_out="$out/kernel"
+kernel_src="$out/kernel-tcm-source"
+kernel_out="$out/kernel-tcm"
+kernel_patch="$source_dir/tcm-bot-residue.patch"
 cross=${CROSS_COMPILE:-aarch64-linux-gnu-}
 
 if [[ ! -f "$qcom/sm8250-xiaomi-elish.dts" ]]; then
@@ -36,14 +38,26 @@ cpp -nostdinc -I "$linux/include" -I "$linux/include/uapi/linux" -I "$qcom" -und
     printf '%s\n' dev sys init | cpio --quiet -o -H newc --owner=0:0 > "$out/initramfs.cpio"
 )
 
-# Keep the upstream source trees untouched. The external CPIO supplies /init.
+# Keep the upstream checkout intact and apply the BOT compatibility fix in the build worktree.
+if [[ ! -d "$kernel_src" ]]; then
+    git -C "$kernel" worktree add --detach "$kernel_src" HEAD
+fi
+if [[ $(git -C "$kernel_src" rev-parse HEAD) != $(git -C "$kernel" rev-parse HEAD) ]]; then
+    echo "Unexpected base revision in $kernel_src." >&2
+    exit 1
+fi
+if ! git -C "$kernel_src" apply --reverse --check "$kernel_patch" 2>/dev/null; then
+    git -C "$kernel_src" apply "$kernel_patch"
+fi
+
+# The external CPIO supplies /init.
 mkdir -p "$kernel_out"
 (
     cd "$kernel_out"
     sh "$kernel/scripts/kconfig/merge_config.sh" -m -O "$kernel_out" \
         "$msd/configs/sdm845-debug-screen.config" "$source_dir/kernel.config"
 )
-make_args=(-C "$kernel" O="$kernel_out" ARCH=arm64 CROSS_COMPILE="$cross")
+make_args=(-C "$kernel_src" O="$kernel_out" ARCH=arm64 CROSS_COMPILE="$cross")
 make "${make_args[@]}" olddefconfig
 
 config="$kernel_out/.config"

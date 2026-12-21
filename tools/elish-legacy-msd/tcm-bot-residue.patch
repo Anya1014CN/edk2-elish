@@ -1,0 +1,16 @@
+diff --git a/drivers/usb/gadget/function/f_tcm.c b/drivers/usb/gadget/function/f_tcm.c
+--- a/drivers/usb/gadget/function/f_tcm.c
++++ b/drivers/usb/gadget/function/f_tcm.c
+@@ -163,3 +163,5 @@ static int bot_send_status(struct usbg_cmd *cmd, bool moved_data)
+ 		csw->Tag = cmd->bot_tag;
+-		csw->Residue = cpu_to_le32(0);
++		csw->Residue = cpu_to_le32(
++			(cmd->is_read && (cmd->se_cmd.se_cmd_flags & SCF_UNDERFLOW_BIT)) ?
++			cmd->se_cmd.residual_count : 0);
+ 		csw->Status = US_BULK_STAT_OK;
+@@ -233,3 +235,5 @@ static int bot_send_read_response(struct usbg_cmd *cmd)
+ 	fu->bot_req_in->length = se_cmd->data_length;
++	/* End a short data phase even if its length is a multiple of maxpacket. */
++	fu->bot_req_in->zero = se_cmd->data_length < cmd->data_len;
+ 	fu->bot_req_in->context = cmd;
+ 	ret = usb_ep_queue(fu->ep_in, fu->bot_req_in, GFP_ATOMIC);
